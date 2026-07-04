@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Ошибка — Учет посещаемости{% endblock %}
+
+{% block content %}
+<div class="error-container">
+    <div class="error-code">!</div>
+    <p class="error-message">{{ message }}</p>
+    <a href="/" class="back-link">&#127968; Вернуться на главную</a>
+</div>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Студенты — Учет посещаемости{% endblock %}
+
+{% block content %}
+<h1 class="page-title">&#128101; Зарегистрированные студенты</h1>
+
+<div class="card">
+    <div class="card-header">
+        <span class="card-title">Всего: {{ students|length }} студентов</span>
+        <a href="/" class="btn btn-primary" style="font-size: 0.8rem;" onclick="alert('Для регистрации запустите: python register.py'); return false;">
+            + Добавить студента
+        </a>
+    </div>
+    <div class="card-body" style="padding: 0;">
+        {% if students %}
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Фото</th>
+                        <th>ФИО</th>
+                        <th>Группа</th>
+                        <th>Дата регистрации</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td>{{ student.id }}</td>
+                        <td>
+                            <div class="student-photo-small" style="background: linear-gradient(135deg, #8b5cf6, #a78bfa); display: flex; align-items: center; justify-content: center; color: white; font-size: 0.75rem; font-weight: 600;">
+                                {{ student.full_name[0] }}
+                            </div>
+                        </td>
+                        <td><strong>{{ student.full_name }}</strong></td>
+                        <td><span class="badge badge-blue">{{ student.group_name or 'N/A' }}</span></td>
+                        <td>{{ student.created_at }}</td>
+                        <td>
+                            <a href="/students/{{ student.id }}" class="btn btn-secondary" style="font-size: 0.75rem; padding: 4px 12px;">Подробнее</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">&#128100;</div>
+            <p>Студенты еще не зарегистрированы</p>
+            <p style="font-size: 0.85rem; margin-top: 8px;">Запустите: <code style="background: #0f172a; padding: 4px 12px; border-radius: 6px;">python register.py</code></p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

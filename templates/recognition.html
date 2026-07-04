@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Распознавание — Учет посещаемости</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+        .header {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            border-bottom: 1px solid #334155;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 56px;
+        }
+        .logo { display: flex; align-items: center; gap: 10px; color: #38bdf8; font-size: 1.1rem; font-weight: 600; text-decoration: none; }
+        .nav { display: flex; gap: 4px; }
+        .nav a { color: #94a3b8; text-decoration: none; padding: 6px 14px; border-radius: 6px; font-size: 0.8rem; font-weight: 500; }
+        .nav a:hover, .nav a.active { color: #38bdf8; background: rgba(56,189,248,0.1); }
+
+        .main { max-width: 1400px; margin: 0 auto; padding: 24px; }
+        h1 { font-size: 1.4rem; margin-bottom: 20px; color: #f1f5f9; }
+
+        .layout { display: grid; grid-template-columns: 3fr 1fr; gap: 24px; }
+        @media (max-width: 1100px) { .layout { grid-template-columns: 1fr; } }
+
+        /* Две камеры рядом */
+        .cameras-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+        @media (max-width: 900px) { .cameras-row { grid-template-columns: 1fr; } }
+
+        .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; overflow: hidden; }
+        .card-header { padding: 14px 18px; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; }
+        .card-title { font-size: 0.95rem; font-weight: 600; color: #f1f5f9; }
+        .card-body { padding: 18px; }
+
+        .cam-box { position: relative; width: 100%; background: #0f172a; aspect-ratio: 4/3; overflow: hidden; border-radius: 8px; }
+        .cam-box img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .cam-box .no-cam { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #475569; gap: 12px; }
+
+        .btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 20px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; border: none; text-decoration: none; color: white; transition: all 0.15s; }
+        .btn:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+        .btn-success { background: linear-gradient(135deg, #10b981, #34d399); }
+        .btn-danger { background: linear-gradient(135deg, #ef4444, #f87171); }
+        .btn-secondary { background: #334155; color: #e2e8f0; }
+        .btn-blue { background: linear-gradient(135deg, #3b82f6, #60a5fa); }
+
+        .badge { display: inline-block; padding: 3px 10px; border-radius: 20px; font-size: 0.75rem; font-weight: 600; }
+        .badge-green { background: rgba(16,185,129,0.15); color: #34d399; }
+        .badge-gray { background: rgba(100,116,139,0.15); color: #94a3b8; }
+        .badge-red { background: rgba(239,68,68,0.15); color: #f87171; }
+        .badge-purple { background: rgba(168,85,247,0.15); color: #c084fc; }
+        .badge-blue { background: rgba(14,165,233,0.15); color: #38bdf8; }
+
+        .who-box { padding: 20px; text-align: center; min-height: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+        .who-box.green { background: rgba(16,185,129,0.08); border: 2px solid rgba(16,185,129,0.3); }
+        .who-box.red { background: rgba(239,68,68,0.05); border: 2px solid rgba(239,68,68,0.2); }
+        .who-box.gray { background: #0f172a; }
+        .who-avatar { width: 60px; height: 60px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; font-size: 1.6rem; font-weight: 700; }
+        .who-avatar.green { background: linear-gradient(135deg, #10b981, #34d399); }
+        .who-avatar.red { background: #475569; }
+        .who-avatar.gray { background: #334155; }
+        .who-name { font-size: 1.3rem; font-weight: 700; }
+        .who-name.green { color: #34d399; }
+        .who-name.red { color: #f87171; }
+        .who-name.gray { color: #64748b; }
+        .who-meta { font-size: 0.85rem; color: #94a3b8; }
+
+        .log-row { display: flex; align-items: center; gap: 10px; padding: 8px 14px; border-bottom: 1px solid #334155; }
+        .log-row:last-child { border-bottom: none; }
+        .log-ava { width: 30px; height: 30px; border-radius: 50%; background: linear-gradient(135deg, #0ea5e9, #06b6d4); display: flex; align-items: center; justify-content: center; color: white; font-size: 0.75rem; font-weight: 600; flex-shrink: 0; }
+        .log-info { flex: 1; }
+        .log-name { font-size: 0.85rem; color: #f1f5f9; }
+        .log-time { font-size: 0.75rem; color: #64748b; }
+
+        .debug-box { background: #0f172a; border: 1px solid #334155; border-radius: 6px; padding: 8px; font-family: monospace; font-size: 0.7rem; color: #64748b; max-height: 160px; overflow-y: auto; }
+        .debug-box div { padding: 1px 0; }
+
+        .info-text { font-size: 0.8rem; color: #64748b; line-height: 1.5; }
+        .empty-msg { padding: 20px; text-align: center; color: #475569; font-size: 0.85rem; }
+        .cam-info { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #0f172a; border-radius: 6px; margin-top: 10px; font-size: 0.8rem; }
+        .cam-info .label { color: #64748b; }
+        .cam-info .value { color: #e2e8f0; font-weight: 600; }
+        .cam-info .badge-rtsp { background: rgba(168,85,247,0.15); color: #c084fc; padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; }
+        .cam-info .badge-usb { background: rgba(56,189,248,0.15); color: #38bdf8; padding: 2px 8px; border-radius: 4px; font-size: 0.7rem; }
+
+        .btn-delete { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 500; cursor: pointer; border: none; background: rgba(239,68,68,0.1); color: #ef4444; transition: all 0.15s; }
+        .btn-delete:hover { background: rgba(239,68,68,0.2); }
+        .btn-delete:active { transform: scale(0.95); }
+
+        /* Выбор камеры */
+        .cam-select { display: flex; gap: 10px; flex-wrap: wrap; }
+        .cam-option { flex: 1; min-width: 120px; padding: 10px; border-radius: 8px; border: 2px solid #334155; background: #0f172a; cursor: pointer; transition: all 0.15s; text-align: center; }
+        .cam-option:hover { border-color: #475569; }
+        .cam-option.active { border-color: #10b981; background: rgba(16,185,129,0.08); }
+        .cam-option .cam-label { font-size: 0.8rem; font-weight: 600; color: #e2e8f0; }
+        .cam-option .cam-status { font-size: 0.7rem; margin-top: 2px; }
+        .cam-status.available { color: #34d399; }
+        .cam-status.offline { color: #ef4444; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <a href="/" class="logo"><span style="font-size: 1.3rem;">&#128100;</span><span>FaceAttendance</span></a>
+        <nav class="nav">
+            <a href="/">&#127968; Главная</a>
+            <a href="/camera">&#127909; Камера</a>
+            <a href="/register-web">+ Регистрация</a>
+            <a href="/recognition" class="active">&#128165; Распознавание</a>
+            <a href="/logs">&#128203; Журнал</a>
+            <a href="/students">&#128101; Студенты</a>
+        </nav>
+    </header>
+
+    <main class="main">
+        <h1>&#128165; Распознавание лиц — 2 камеры</h1>
+
+        <!-- ДВЕ КАМЕРЫ -->
+        <div class="cameras-row">
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">&#127909; Камера 1</span>
+                    <span class="badge badge-gray" id="badge1">Выключена</span>
+                </div>
+                <div class="cam-box">
+                    <div class="no-cam" id="noCam1">
+                        <span style="font-size: 2rem;">&#128247;</span>
+                        <p>Камера 1</p>
+                    </div>
+                    <img id="video1" style="display: none;" src="" alt="Cam1">
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">&#127909; Камера 2</span>
+                    <span class="badge badge-gray" id="badge2">Выключена</span>
+                </div>
+                <div class="cam-box">
+                    <div class="no-cam" id="noCam2">
+                        <span style="font-size: 2rem;">&#128247;</span>
+                        <p>Камера 2</p>
+                    </div>
+                    <img id="video2" style="display: none;" src="" alt="Cam2">
+                </div>
+            </div>
+        </div>
+
+        <div class="layout">
+            <div>
+                <!-- Управление -->
+                <div class="card" style="margin-bottom: 20px;">
+                    <div class="card-header"><span class="card-title">&#9881; Управление</span></div>
+                    <div class="card-body">
+                        <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                            <button onclick="startRec()" class="btn btn-success" id="btnStart" {% if students_count == 0 %}disabled{% endif %}>&#9654; СТАРТ</button>
+                            <button onclick="stopRec()" class="btn btn-danger" id="btnStop" disabled>&#9632; СТОП</button>
+                            <button onclick="forceUpdate()" class="btn btn-secondary">&#128260; Обновить</button>
+                        </div>
+                        <p class="info-text" style="margin-top: 12px;">
+                            Студентов: <strong style="color: #e2e8f0;">{{ students_count }}</strong> |
+                            Encodings: <strong style="color: #e2e8f0;">{{ encodings_count or students_count }}</strong>
+                            {% if students_count == 0 %}<span style="color: #f87171;"> — зарегистрируйте!</span>{% endif %}
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Отладка -->
+                <div class="card">
+                    <div class="card-header"><span class="card-title">&#128295; Лог</span></div>
+                    <div class="card-body">
+                        <div class="debug-box" id="debugBox"><div>Нажмите СТАРТ...</div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div>
+                <!-- Кого видим -->
+                <div class="card" style="margin-bottom: 20px;">
+                    <div class="card-header"><span class="card-title">&#128064; Кого видим</span></div>
+                    <div class="card-body" style="padding: 0;">
+                        <div class="who-box gray" id="whoBox">
+                            <div class="who-avatar gray" id="whoAvatar">?</div>
+                            <div class="who-name gray" id="whoName">Выключено</div>
+                            <div class="who-meta" id="whoMeta">Нажмите СТАРТ</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Входы -->
+                <div class="card">
+                    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <span class="card-title">&#128203; Входы сегодня</span>
+                            <span class="badge badge-green" id="entryBadge">0</span>
+                        </div>
+                        <button class="btn-delete" id="clearLogsBtn" onclick="clearTodayLogs()" style="display: none;">&#128465; Очистить</button>
+                    </div>
+                    <div id="logsBox" style="padding: 0; max-height: 350px; overflow-y: auto;">
+                        <div class="empty-msg">Пока нет входов</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let pollInterval = null;
+        let isRunning = false;
+
+        // === ВИДЕО ===
+        function connectVideo() {
+            [1, 2].forEach(function(num) {
+                var v = document.getElementById('video' + num);
+                var n = document.getElementById('noCam' + num);
+                v.src = '/api/video_feed/' + num + '?t=' + Date.now();
+                v.style.display = 'block';
+                n.style.display = 'none';
+                // Если загрузка не удалась — показываем "нет сигнала"
+                v.onerror = function() {
+                    v.style.display = 'none';
+                    n.style.display = 'flex';
+                    n.innerHTML = '<span style="font-size:2rem;">&#128308;</span><p>Cam' + num + ': нет сигнала</p>';
+                };
+            });
+        }
+        function disconnectVideo() {
+            ['video1','video2'].forEach(function(id) {
+                var el = document.getElementById(id);
+                el.src = ''; el.style.display = 'none';
+            });
+            ['noCam1','noCam2'].forEach(function(id) {
+                var el = document.getElementById(id);
+                el.style.display = 'flex';
+                el.innerHTML = '<span style="font-size:2rem;">&#128247;</span><p>' + (id==='noCam1'?'Камера 1':'Камера 2') + '</p>';
+            });
+        }
+
+        async function startRec() {
+            document.getElementById('btnStart').disabled = true;
+            try {
+                const r = await fetch('/api/recognition/start', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({})
+                });
+                const d = await r.json();
+                if (d.status === 'success') {
+                    isRunning = true;
+                    connectVideo();
+                    setBtn(true);
+                    startPoll();
+                } else { alert('Ошибка: ' + (d.message || '')); }
+            } catch (e) { alert('Сеть: ' + e.message); }
+            document.getElementById('btnStart').disabled = false;
+        }
+
+        async function stopRec() {
+            try { await fetch('/api/recognition/stop', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({})}); }
+            catch (e) {}
+            isRunning = false;
+            disconnectVideo();
+            setBtn(false);
+            stopPoll();
+        }
+
+        function setBtn(running, camStatus) {
+            document.getElementById('btnStart').disabled = running;
+            document.getElementById('btnStop').disabled = !running;
+            // Индивидуальный статус каждой камеры
+            var cams = camStatus || {};
+            var cam1on = running && (cams.cam1 === true);
+            var cam2on = running && (cams.cam2 === true);
+            document.getElementById('badge1').className = cam1on ? 'badge badge-green' : 'badge badge-gray';
+            document.getElementById('badge1').textContent = cam1on ? '\u25CF Cam1' : 'Нет сигнала';
+            document.getElementById('badge2').className = cam2on ? 'badge badge-green' : 'badge badge-gray';
+            document.getElementById('badge2').textContent = cam2on ? '\u25CF Cam2' : 'Нет сигнала';
+        }
+
+        function startPoll() { stopPoll(); poll(); pollInterval = setInterval(poll, 200); }
+        function stopPoll() { if (pollInterval) { clearInterval(pollInterval); pollInterval = null; } }
+        async function forceUpdate() { await poll(); }
+
+        async function poll() {
+            try {
+                const r = await fetch('/api/recognition/status');
+                const d = await r.json();
+                if (d.status === 'success') render(d.data);
+                else console.error('poll error:', d.message);
+            } catch (e) { console.error('poll:', e); }
+        }
+
+        function render(data) {
+            // Обновляем статус кнопок и бейджей камер
+            setBtn(data.running, data.cameras);
+            const box = document.getElementById('whoBox');
+            const ava = document.getElementById('whoAvatar');
+            const name = document.getElementById('whoName');
+            const meta = document.getElementById('whoMeta');
+            const res = data.result;
+
+            if (!data.running) {
+                box.className = 'who-box gray'; ava.className = 'who-avatar gray'; name.className = 'who-name gray';
+                ava.textContent = '?'; name.textContent = 'Выключено'; meta.textContent = 'Нажмите СТАРТ';
+            } else if (!res) {
+                box.className = 'who-box gray'; ava.className = 'who-avatar gray'; name.className = 'who-name gray';
+                ava.textContent = '...'; name.textContent = 'Сканирую...';
+                meta.textContent = (data.students_count || 0) + ' студентов в базе';
+            } else if (res.status === 'unknown' || res.name === 'Unknown') {
+                box.className = 'who-box red'; ava.className = 'who-avatar red'; name.className = 'who-name red';
+                ava.textContent = '?'; name.textContent = 'Неизвестное лицо';
+                meta.textContent = res.confidence || 'Нет в базе данных';
+            } else if (res.status === 'recognized') {
+                box.className = 'who-box green'; ava.className = 'who-avatar green'; name.className = 'who-name green';
+                ava.textContent = res.name.charAt(0).toUpperCase();
+                name.textContent = res.name;
+                meta.textContent = '\u2713 ' + (res.confidence || '') + ' — ' + (res.cam || '') + ' — ' + (res.time || '');
+            } else {
+                box.className = 'who-box gray'; ava.className = 'who-avatar gray'; name.className = 'who-name gray';
+                ava.textContent = '...'; name.textContent = 'Сканирую...';
+                meta.textContent = (data.students_count || 0) + ' студентов';
+            }
+
+            if (data.debug && data.debug.length > 0) {
+                document.getElementById('debugBox').innerHTML = data.debug.map(l => '<div>' + l + '</div>').join('');
+            }
+
+            const logs = data.today_logs || [];
+            document.getElementById('entryBadge').textContent = logs.length;
+            document.getElementById('clearLogsBtn').style.display = logs.length > 0 ? 'inline-flex' : 'none';
+            const container = document.getElementById('logsBox');
+            if (logs.length === 0) {
+                container.innerHTML = '<div class="empty-msg">Пока нет входов</div>';
+            } else {
+                container.innerHTML = logs.map(function(log, idx) {
+                    const letter = (log.name || '?').charAt(0);
+                    return '<div class="log-row" id="today-log-' + idx + '">' +
+                        '<div class="log-ava">' + letter + '</div>' +
+                        '<div class="log-info">' +
+                        '<div class="log-name">' + (log.name || '?') + '</div>' +
+                        '<div class="log-time">' + (log.time || '') + ' \u2014 ' + (log.confidence || '') + '</div>' +
+                        '</div>' +
+                        '<button class="btn-delete" onclick="deleteTodayLog(' + idx + ')" title="Удалить">&#128465;</button>' +
+                        '</div>';
+                }).join('');
+            }
+        }
+
+        async function deleteTodayLog(idx) {
+            const row = document.getElementById('today-log-' + idx);
+            if (!row) return;
+            if (!confirm('Удалить запись?')) return;
+            try {
+                const r = await fetch('/api/logs/clear', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({})});
+                const d = await r.json();
+                if (d.status === 'success') setTimeout(poll, 300);
+            } catch (e) { console.error(e); }
+        }
+
+        async function clearTodayLogs() {
+            if (!confirm('Удалить ВСЕ записи за сегодня?')) return;
+            try {
+                const r = await fetch('/api/logs/clear', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({})});
+                if ((await r.json()).status === 'success') poll();
+            } catch (e) { console.error(e); }
+        }
+
+        poll();
+    </script>
+</body>
+</html>

@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+
+{% block title %}Журнал посещений — Учет посещаемости{% endblock %}
+
+{% block extra_css %}
+<style>
+    .btn-delete {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px 10px;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 500;
+        cursor: pointer;
+        border: none;
+        background: rgba(239,68,68,0.1);
+        color: #ef4444;
+        transition: all 0.15s;
+    }
+    .btn-delete:hover {
+        background: rgba(239,68,68,0.2);
+    }
+    .btn-delete:active {
+        transform: scale(0.95);
+    }
+    .btn-clear-all {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 6px 14px;
+        border-radius: 6px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        cursor: pointer;
+        border: none;
+        background: rgba(239,68,68,0.1);
+        color: #ef4444;
+        transition: all 0.15s;
+    }
+    .btn-clear-all:hover {
+        background: rgba(239,68,68,0.2);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<h1 class="page-title">&#128203; Журнал посещений</h1>
+
+<!-- Фильтры -->
+<div class="card" style="margin-bottom: 20px;">
+    <div class="card-body">
+        <form method="GET" action="/logs" class="filters">
+            <div class="form-group">
+                <label class="form-label">Дата</label>
+                <input type="date" name="date" class="form-input" value="{{ date }}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Группа</label>
+                <select name="group" class="form-select">
+                    <option value="">Все группы</option>
+                    {% for g in groups %}
+                    <option value="{{ g }}" {% if group == g %}selected{% endif %}>{{ g }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Поиск</label>
+                <input type="text" name="search" class="form-input" placeholder="ФИО студента..." value="{{ search }}">
+            </div>
+            <div class="form-group">
+                <label class="form-label">&nbsp;</label>
+                <button type="submit" class="btn btn-primary">&#128269; Применить</button>
+            </div>
+            <div class="form-group">
+                <label class="form-label">&nbsp;</label>
+                <a href="/logs" class="btn btn-secondary">Сбросить</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Результаты -->
+<div class="card">
+    <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
+        <span class="card-title">
+            {% if date or group or search %}
+            Результаты фильтрации
+            {% else %}
+            Все записи
+            {% endif %}
+            <span style="color: #64748b; font-weight: 400;">({{ logs|length }} записей)</span>
+        </span>
+        {% if logs %}
+        <button class="btn-clear-all" onclick="clearAllLogs()">&#128465; Очистить всё</button>
+        {% endif %}
+    </div>
+    <div class="card-body" style="padding: 0;">
+        {% if logs %}
+        <div class="table-container">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Время</th>
+                        <th>Студент</th>
+                        <th>Группа</th>
+                        <th>Точность</th>
+                        <th>Скриншот</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                    <tr id="log-row-{{ log.id }}">
+                        <td>{{ log.id }}</td>
+                        <td>{{ log.entry_time }}</td>
+                        <td>
+                            <div class="d-flex align-center gap-2">
+                                <div class="student-photo-small" style="background: linear-gradient(135deg, #0ea5e9, #06b6d4); display: flex; align-items: center; justify-content: center; color: white; font-size: 0.75rem; font-weight: 600;">
+                                    {{ log.student_name[0] if log.student_name else '?' }}
+                                </div>
+                                <strong>{{ log.student_name }}</strong>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="badge badge-blue">{{ log.group_name or 'N/A' }}</span>
+                        </td>
+                        <td>
+                            {% if log.confidence %}
+                            <span class="badge {% if (1-log.confidence)*100 > 80 %}badge-green{% else %}badge-orange{% endif %}">
+                                {{ "%.1f"|format((1-log.confidence)*100) }}%
+                            </span>
+                            {% else %}
+                            <span class="badge badge-gray">N/A</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if log.screenshot_path %}
+                            <a href="/{{ log.screenshot_path }}" target="_blank" class="btn btn-secondary" style="font-size: 0.75rem; padding: 4px 10px;">&#128247; Открыть</a>
+                            {% else %}
+                            <span class="text-muted">—</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <button class="btn-delete" onclick="deleteLog({{ log.id }})" title="Удалить">&#128465; Удалить</button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">&#128203;</div>
+            <p>Записи не найдены</p>
+            <p style="font-size: 0.85rem; margin-top: 8px;">Попробуйте изменить параметры фильтрации</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<script>
+async function deleteLog(logId) {
+    if (!confirm('Удалить эту запись?')) return;
+    try {
+        const r = await fetch('/api/logs/' + logId, { method: 'DELETE' });
+        const d = await r.json();
+        if (d.status === 'success') {
+            // Удаляем строку из таблицы
+            const row = document.getElementById('log-row-' + logId);
+            if (row) {
+                row.style.transition = 'all 0.3s';
+                row.style.opacity = '0';
+                row.style.transform = 'translateX(20px)';
+                setTimeout(() => row.remove(), 300);
+            }
+        } else {
+            alert('Ошибка: ' + (d.message || 'неизвестная'));
+        }
+    } catch (e) {
+        alert('Сеть: ' + e.message);
+    }
+}
+
+async function clearAllLogs() {
+    const date = document.querySelector('input[name=\"date\"]')?.value;
+    const msg = date
+        ? 'Удалить ВСЕ записи за ' + date + '?'
+        : 'Удалить ВСЕ записи журнала?';
+    if (!confirm(msg)) return;
+    try {
+        const r = await fetch('/api/logs/clear', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(date ? {date: date} : {})
+        });
+        const d = await r.json();
+        if (d.status === 'success') {
+            alert('Удалено записей: ' + (d.message || ''));
+            location.reload();
+        } else {
+            alert('Ошибка: ' + (d.message || ''));
+        }
+    } catch (e) {
+        alert('Сеть: ' + e.message);
+    }
+}
+</script>
+{% endblock %}

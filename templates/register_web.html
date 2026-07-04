@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Регистрация студента — Учет посещаемости</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+        .header {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            border-bottom: 1px solid #334155;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 56px;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #38bdf8;
+            font-size: 1.1rem;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .nav { display: flex; gap: 4px; }
+        .nav a {
+            color: #94a3b8;
+            text-decoration: none;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        .nav a:hover, .nav a.active { color: #38bdf8; background: rgba(56,189,248,0.1); }
+
+        .main {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+        h1 { font-size: 1.4rem; margin-bottom: 20px; color: #f1f5f9; }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+        @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } }
+
+        .card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .card-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid #334155;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .card-title { font-size: 0.95rem; font-weight: 600; color: #f1f5f9; }
+        .card-body { padding: 18px; }
+
+        label { display: block; font-size: 0.78rem; color: #64748b; margin-bottom: 6px; font-weight: 500; }
+        input[type="text"] {
+            width: 100%;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            padding: 10px 14px;
+            color: #e2e8f0;
+            font-size: 0.9rem;
+            outline: none;
+        }
+        input[type="text"]:focus { border-color: #0ea5e9; }
+
+        .camera-box {
+            background: #0f172a;
+            border: 2px solid #334155;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+            aspect-ratio: 4/3;
+        }
+        .camera-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .camera-box .no-signal {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #475569;
+            gap: 10px;
+        }
+        .camera-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 10px 14px;
+            background: linear-gradient(transparent, rgba(0,0,0,0.7));
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            border: none;
+            text-decoration: none;
+            transition: all 0.15s;
+        }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-primary {
+            background: linear-gradient(135deg, #0ea5e9, #06b6d4);
+            color: white;
+        }
+        .btn-primary:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+        .btn-success {
+            background: linear-gradient(135deg, #10b981, #34d399);
+            color: white;
+        }
+        .btn-success:hover:not(:disabled) { opacity: 0.9; }
+        .btn-danger {
+            background: rgba(239,68,68,0.15);
+            color: #f87171;
+        }
+        .btn-danger:hover:not(:disabled) { background: rgba(239,68,68,0.25); }
+        .btn-secondary {
+            background: #334155;
+            color: #e2e8f0;
+        }
+        .btn-secondary:hover:not(:disabled) { background: #475569; }
+
+        /* Выбор камеры */
+        .cam-select { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+        .cam-option { flex: 1; min-width: 120px; padding: 12px; border-radius: 8px; border: 2px solid #334155; background: #0f172a; cursor: pointer; transition: all 0.15s; text-align: center; }
+        .cam-option:hover { border-color: #475569; }
+        .cam-option.active { border-color: #10b981; background: rgba(16,185,129,0.08); }
+        .cam-option.disabled { opacity: 0.4; pointer-events: none; }
+        .cam-option .cam-icon { font-size: 1.5rem; margin-bottom: 4px; }
+        .cam-option .cam-label { font-size: 0.8rem; font-weight: 600; color: #e2e8f0; }
+        .cam-option .cam-status { font-size: 0.7rem; margin-top: 2px; }
+        .cam-status.available { color: #34d399; }
+        .cam-status.offline { color: #ef4444; }
+        .cam-info-bar { display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: #0f172a; border-radius: 6px; margin-top: 8px; font-size: 0.75rem; }
+        .cam-info-bar .label { color: #64748b; }
+        .cam-info-bar .value { color: #e2e8f0; font-weight: 600; }
+        .cam-info-bar .badge-rtsp { background: rgba(168,85,247,0.15); color: #c084fc; padding: 2px 8px; border-radius: 4px; font-size: 0.65rem; }
+        .cam-info-bar .badge-usb { background: rgba(56,189,248,0.15); color: #38bdf8; padding: 2px 8px; border-radius: 4px; font-size: 0.65rem; }
+
+        .photo-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+            margin-top: 16px;
+        }
+        .photo-slot {
+            aspect-ratio: 1;
+            border: 2px dashed #334155;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #475569;
+            font-size: 0.75rem;
+            position: relative;
+            overflow: hidden;
+            background: #0f172a;
+        }
+        .photo-slot.filled {
+            border-style: solid;
+            border-color: #10b981;
+        }
+        .photo-slot.filled img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .photo-slot .remove {
+            position: absolute;
+            top: 2px;
+            right: 2px;
+            width: 20px;
+            height: 20px;
+            background: rgba(239,68,68,0.9);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            font-size: 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+        .photo-slot .num {
+            position: absolute;
+            top: 2px;
+            left: 4px;
+            font-size: 0.65rem;
+            color: #64748b;
+            font-weight: 600;
+        }
+
+        .status-bar {
+            margin-top: 16px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            display: none;
+        }
+        .status-bar.success { background: rgba(16,185,129,0.1); color: #34d399; border: 1px solid rgba(16,185,129,0.2); }
+        .status-bar.error { background: rgba(239,68,68,0.1); color: #f87171; border: 1px solid rgba(239,68,68,0.2); }
+        .status-bar.info { background: rgba(14,165,233,0.1); color: #38bdf8; border: 1px solid rgba(14,165,233,0.2); }
+        .status-bar.show { display: block; }
+
+        .info-text {
+            font-size: 0.8rem;
+            color: #64748b;
+            line-height: 1.5;
+        }
+        .info-text strong { color: #94a3b8; }
+
+        .progress-bar {
+            height: 4px;
+            background: #334155;
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #0ea5e9, #06b6d4);
+            border-radius: 2px;
+            transition: width 0.3s;
+            width: 0%;
+        }
+
+    </style>
+</head>
+<body>
+    <header class="header">
+        <a href="/" class="logo">
+            <span style="font-size: 1.3rem;">&#128100;</span>
+            <span>FaceAttendance</span>
+        </a>
+        <nav class="nav">
+            <a href="/">&#127968; Главная</a>
+            <a href="/camera">&#127909; Камера</a>
+            <a href="/register-web" class="active">+ Регистрация</a>
+            <a href="/recognition">&#128165; Распознавание</a>
+            <a href="/logs">&#128203; Журнал</a>
+            <a href="/students">&#128101; Студенты</a>
+        </nav>
+    </header>
+
+    <main class="main">
+        <h1>&#128100; Регистрация нового студента</h1>
+
+        <div class="layout">
+            <!-- ЛЕВАЯ КОЛОНКА: Камера -->
+            <div>
+                <!-- Выбор камеры -->
+                <div class="card" style="margin-bottom: 20px;">
+                    <div class="card-header"><span class="card-title">&#128301; Выбор камеры</span></div>
+                    <div class="card-body">
+                        <div class="cam-select" id="camSelect">
+                            <div class="cam-option" id="camRTSP" onclick="selectCamera('rtsp')">
+                                <div class="cam-icon">&#127760;</div>
+                                <div class="cam-label">Hikvision IP</div>
+                                <div class="cam-status offline" id="rtspStatus">Проверка...</div>
+                            </div>
+                            <div class="cam-option" id="camUSB" onclick="selectCamera('usb')">
+                                <div class="cam-icon">&#128248;</div>
+                                <div class="cam-label">USB Камера</div>
+                                <div class="cam-status offline" id="usbStatus">Проверка...</div>
+                            </div>
+                        </div>
+                        <div class="cam-info-bar">
+                            <span class="label">Активная:</span>
+                            <span class="value" id="activeCamLabel">—</span>
+                            <span id="activeCamBadge" class="badge-rtsp">RTSP</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-bottom: 20px;">
+                    <div class="card-header">
+                        <span class="card-title">&#127909; Камера</span>
+                        <span class="badge" id="camBadge" style="background: rgba(100,116,139,0.2); color: #94a3b8; padding: 3px 10px; border-radius: 20px; font-size: 0.75rem;">Подключение...</span>
+                    </div>
+                    <div class="card-body" style="padding: 0;">
+                        <div class="camera-box" id="cameraBox">
+                            <div class="no-signal" id="noSignal">
+                                <span style="font-size: 2.5rem;">&#128247;</span>
+                                <span>Камера не подключена</span>
+                                <button class="btn btn-primary" onclick="startCamera()" style="margin-top: 8px;">Включить камеру</button>
+                            </div>
+                            <img id="videoStream" style="display: none;" src="" alt="Камера">
+                            <div class="camera-overlay" id="camOverlay" style="display: none;">
+                                <span style="color: #fff; font-size: 0.8rem; font-family: monospace;" id="camInfo">640x480</span>
+                                <span style="color: #34d399; font-size: 0.75rem;">&#9679; LIVE</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Кнопка фото -->
+                <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                    <button onclick="takePhoto()" class="btn btn-primary" id="btnPhoto" disabled style="flex: 1; justify-content: center; font-size: 1rem; padding: 14px;">
+                        &#128247; Сделать фото
+                    </button>
+                    <button onclick="autoPhotos()" class="btn btn-success" id="btnAuto" disabled style="flex: 1; justify-content: center; font-size: 1rem; padding: 14px;">
+                        &#9889; Авто: 5 фото
+                    </button>
+                </div>
+
+                <div class="progress-bar" id="progressBar" style="display: none;">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                <p id="progressText" class="info-text" style="margin-top: 6px; text-align: center; display: none;"></p>
+            </div>
+
+            <!-- ПРАВАЯ КОЛОНКА: Данные и фото -->
+            <div>
+                <!-- Данные студента -->
+                <div class="card" style="margin-bottom: 20px;">
+                    <div class="card-header">
+                        <span class="card-title">&#128221; Данные студента</span>
+                    </div>
+                    <div class="card-body">
+                        <div style="display: flex; flex-direction: column; gap: 14px;">
+                            <div>
+                                <label>ФИО студента *</label>
+                                <input type="text" id="studentName" placeholder="Иванов Иван Иванович">
+                            </div>
+                            <div>
+                                <label>Группа</label>
+                                <input type="text" id="studentGroup" placeholder="ИС-101" list="groupsList">
+                                <datalist id="groupsList">
+                                    {% for g in groups %}
+                                    <option value="{{ g }}">
+                                    {% endfor %}
+                                </datalist>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Сделанные фото -->
+                <div class="card" style="margin-bottom: 20px;">
+                    <div class="card-header">
+                        <span class="card-title">&#128248; Снимки студента</span>
+                        <span class="info-text" id="photoCounter">0 / 5</span>
+                    </div>
+                    <div class="card-body">
+                        <div class="photo-grid" id="photoGrid">
+                            <!-- Слоты для 5 фото -->
+                            <div class="photo-slot" id="slot0">
+                                <span class="num">1</span>
+                                <span style="font-size: 1.2rem;">&#128247;</span>
+                                <span style="font-size: 0.65rem; margin-top: 4px;">Пусто</span>
+                            </div>
+                            <div class="photo-slot" id="slot1">
+                                <span class="num">2</span>
+                                <span style="font-size: 1.2rem;">&#128247;</span>
+                                <span style="font-size: 0.65rem; margin-top: 4px;">Пусто</span>
+                            </div>
+                            <div class="photo-slot" id="slot2">
+                                <span class="num">3</span>
+                                <span style="font-size: 1.2rem;">&#128247;</span>
+                                <span style="font-size: 0.65rem; margin-top: 4px;">Пусто</span>
+                            </div>
+                            <div class="photo-slot" id="slot3">
+                                <span class="num">4</span>
+                                <span style="font-size: 1.2rem;">&#128247;</span>
+                                <span style="font-size: 0.65rem; margin-top: 4px;">Пусто</span>
+                            </div>
+                            <div class="photo-slot" id="slot4">
+                                <span class="num">5</span>
+                                <span style="font-size: 1.2rem;">&#128247;</span>
+                                <span style="font-size: 0.65rem; margin-top: 4px;">Пусто</span>
+                            </div>
+                        </div>
+
+                        <p class="info-text" style="margin-top: 12px;">
+                            <strong>Рекомендация:</strong> сделайте 5 фото с разных ракурсов — прямо, влево, вправо, вверх, вниз. Это улучшит распознавание.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Кнопки действий -->
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <button onclick="submitStudent()" class="btn btn-success" id="btnSubmit" disabled style="flex: 1; justify-content: center; padding: 14px; font-size: 1rem;">
+                        &#9989; Зарегистрировать студента
+                    </button>
+                    <button onclick="resetAll()" class="btn btn-danger" style="padding: 14px 20px;">
+                        &#128465;
+                    </button>
+                </div>
+
+                <!-- Статус -->
+                <div class="status-bar" id="statusBar"></div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // ====== СОСТОЯНИЕ ======
+        let photos = [null, null, null, null, null];
+        let cameraActive = false;
+        let selectedCamera = 'rtsp';
+        let selectedCamNum = 1;
+
+        // ====== ВЫБОР КАМЕРЫ ======
+        async function detectCameras() {
+            try {
+                const r = await fetch('/api/camera/detect');
+                const d = await r.json();
+                if (d.status !== 'success') return;
+                // Перестраиваем UI выбора камер
+                const container = document.getElementById('camSelect');
+                container.innerHTML = '';
+                let firstAvailable = null;
+                d.cameras.forEach((cam, idx) => {
+                    const div = document.createElement('div');
+                    div.className = 'cam-option' + (!cam.available ? ' disabled' : '');
+                    div.id = 'camOpt' + cam.id;
+                    const icon = cam.type === 'rtsp' ? '&#127760;' : '&#128248;';
+                    const label = cam.name || ('Камера ' + (idx + 1));
+                    div.innerHTML = '<div class="cam-icon">' + icon + '</div>' +
+                        '<div class="cam-label">' + label + '</div>' +
+                        '<div class="cam-status ' + (cam.available ? 'available' : 'offline') + '">' +
+                        (cam.available ? 'Доступна' : 'Недоступна') + '</div>';
+                    if (cam.available) {
+                        div.onclick = function() { selectCamera(cam.id, cam.type, idx + 1); };
+                        if (!firstAvailable) firstAvailable = {id: cam.id, type: cam.type, num: idx + 1};
+                    }
+                    container.appendChild(div);
+                });
+                if (firstAvailable) selectCamera(firstAvailable.id, firstAvailable.type, firstAvailable.num, false);
+            } catch (e) { console.error(e); }
+        }
+
+        function selectCamera(camId, type, camNum, sendApi = true) {
+            selectedCamera = type;
+            selectedCamNum = camNum;
+            // Обновляем UI
+            document.querySelectorAll('.cam-option').forEach(el => el.classList.remove('active'));
+            const activeEl = document.getElementById('camOpt' + camId);
+            if (activeEl) activeEl.classList.add('active');
+            document.getElementById('activeCamLabel').textContent = type === 'rtsp' ? 'Hikvision IP #' + camNum : 'USB Камера #' + camNum;
+            const badge = document.getElementById('activeCamBadge');
+            badge.className = type === 'rtsp' ? 'badge-rtsp' : 'badge-usb';
+            badge.textContent = type === 'rtsp' ? 'IP / RTSP' : 'USB';
+            // Переподключаем видео если активно
+            if (cameraActive && sendApi) {
+                const stream = document.getElementById('videoStream');
+                stream.src = '/api/video_feed/' + camNum + '?t=' + Date.now();
+            }
+            if (sendApi) {
+                fetch('/api/camera/select', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({type: type, cam_num: camNum})
+                }).catch(e => console.error(e));
+            }
+        }
+
+        // ====== КАМЕРА ======
+        function startCamera() {
+            const stream = document.getElementById('videoStream');
+            const noSignal = document.getElementById('noSignal');
+            const overlay = document.getElementById('camOverlay');
+            const badge = document.getElementById('camBadge');
+
+            stream.src = '/api/video_feed/' + selectedCamNum + '?t=' + Date.now();
+            stream.style.display = 'block';
+            noSignal.style.display = 'none';
+            overlay.style.display = 'flex';
+            badge.textContent = '\u25CF Cam' + selectedCamNum + ' подкл...';
+            badge.style.color = '#fbbf24';
+
+            stream.onload = function() {
+                badge.textContent = '\u25CF LIVE';
+                badge.style.color = '#34d399';
+                document.getElementById('btnPhoto').disabled = false;
+                document.getElementById('btnAuto').disabled = false;
+                cameraActive = true;
+            };
+
+            stream.onerror = function() {
+                badge.textContent = '\u2716 Ошибка';
+                badge.style.color = '#f87171';
+                noSignal.style.display = 'flex';
+                stream.style.display = 'none';
+                overlay.style.display = 'none';
+                noSignal.innerHTML = `
+                    <span style="font-size: 2.5rem;">&#128308;</span>
+                    <span>Не удалось подключиться к камере</span>
+                    <p style="font-size: 0.75rem; color: #64748b; max-width: 300px; text-align: center;">
+                        Проверьте что камера подключена и не используется другой программой.
+                    </p>
+                    <button class="btn btn-primary" onclick="startCamera()" style="margin-top: 8px;">Повторить</button>
+                `;
+            };
+        }
+
+        // Автостарт камеры
+        window.addEventListener('load', () => {
+            detectCameras();
+            setTimeout(startCamera, 500);
+        });
+
+        // ====== ФОТО ======
+        async function takePhoto() {
+            const idx = photos.findIndex(p => p === null);
+            if (idx === -1) {
+                showStatus('Все 5 слотов заполнены. Удалите фото или зарегистрируйте студента.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btnPhoto');
+            btn.disabled = true;
+
+            try {
+                const res = await fetch('/api/camera/snapshot', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({cam_num: selectedCamNum, camera_type: selectedCamera})
+                });
+                const data = await res.json();
+
+                if (data.status === 'success') {
+                    photos[idx] = data.image;
+                    updateSlot(idx, data.image);
+                    updateCounter();
+                    showStatus(`✅ Фото ${idx + 1} сделано (Cam${data.cam || selectedCamNum})`, 'success');
+                } else {
+                    showStatus('❌ ' + data.message, 'error');
+                }
+            } catch (e) {
+                showStatus('❌ Ошибка: ' + e.message, 'error');
+            }
+
+            btn.disabled = false;
+        }
+
+        async function autoPhotos() {
+            const btnPhoto = document.getElementById('btnPhoto');
+            const btnAuto = document.getElementById('btnAuto');
+            const bar = document.getElementById('progressBar');
+            const fill = document.getElementById('progressFill');
+            const text = document.getElementById('progressText');
+
+            btnPhoto.disabled = true;
+            btnAuto.disabled = true;
+            bar.style.display = 'block';
+            text.style.display = 'block';
+
+            const emptySlots = photos.map((p, i) => p === null ? i : -1).filter(i => i !== -1);
+            const toCapture = emptySlots.length > 0 ? emptySlots : [0, 1, 2, 3, 4];
+
+            for (let i = 0; i < toCapture.length; i++) {
+                const slotIdx = toCapture[i];
+                text.textContent = `\u{1F4F7} Снимок ${i + 1} из ${toCapture.length}...`;
+                fill.style.width = ((i) / toCapture.length * 100) + '%';
+
+                try {
+                    const res = await fetch('/api/camera/snapshot', {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/json'},
+                        body: JSON.stringify({cam_num: selectedCamNum, camera_type: selectedCamera})
+                    });
+                    const data = await res.json();
+                    if (data.status === 'success') {
+                        photos[slotIdx] = data.image;
+                        updateSlot(slotIdx, data.image);
+                    }
+                } catch (e) {
+                    console.error(e);
+                }
+
+                if (i < toCapture.length - 1) {
+                    await new Promise(r => setTimeout(r, 600));
+                }
+            }
+
+            fill.style.width = '100%';
+            text.textContent = '\u2705 Готово!';
+            updateCounter();
+
+            setTimeout(() => {
+                bar.style.display = 'none';
+                text.style.display = 'none';
+                fill.style.width = '0%';
+            }, 1500);
+
+            btnPhoto.disabled = false;
+            btnAuto.disabled = false;
+        }
+
+        // ====== СЛОТЫ ======
+        function updateSlot(idx, imageData) {
+            const slot = document.getElementById('slot' + idx);
+            slot.className = 'photo-slot filled';
+            slot.innerHTML = `
+                <span class="num">${idx + 1}</span>
+                <img src="${imageData}" alt="\u0424\u043e\u0442\u043e ${idx + 1}">
+                <button class="remove" onclick="removePhoto(${idx})" title="\u0423\u0434\u0430\u043b\u0438\u0442\u044c">&times;</button>
+            `;
+        }
+
+        function removePhoto(idx) {
+            photos[idx] = null;
+            const slot = document.getElementById('slot' + idx);
+            slot.className = 'photo-slot';
+            slot.innerHTML = `
+                <span class="num">${idx + 1}</span>
+                <span style="font-size: 1.2rem;">&#128247;</span>
+                <span style="font-size: 0.65rem; margin-top: 4px;">\u041f\u0443\u0441\u0442\u043e</span>
+            `;
+            updateCounter();
+        }
+
+        function updateCounter() {
+            const count = photos.filter(p => p !== null).length;
+            document.getElementById('photoCounter').textContent = `${count} / 5`;
+            document.getElementById('btnSubmit').disabled = count === 0;
+        }
+
+        function resetAll() {
+            if (!confirm('\u041e\u0447\u0438\u0441\u0442\u0438\u0442\u044c \u0432\u0441\u0451?')) return;
+            photos = [null, null, null, null, null];
+            for (let i = 0; i < 5; i++) removePhoto(i);
+            document.getElementById('studentName').value = '';
+            document.getElementById('studentGroup').value = '';
+            hideStatus();
+        }
+
+        // ====== ОТПРАВКА ======
+        async function submitStudent() {
+            const name = document.getElementById('studentName').value.trim();
+            const group = document.getElementById('studentGroup').value.trim() || '\u041d\u0435 \u0443\u043a\u0430\u0437\u0430\u043d\u0430';
+            const validPhotos = photos.filter(p => p !== null);
+
+            if (!name || name.length < 3) {
+                showStatus('\u274C \u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u0424\u0418\u041e', 'error');
+                return;
+            }
+            if (validPhotos.length === 0) {
+                showStatus('\u274C \u0421\u0434\u0435\u043b\u0430\u0439\u0442\u0435 \u0445\u043e\u0442\u044f \u0431\u044b 1 \u0444\u043e\u0442\u043e', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btnSubmit');
+            btn.disabled = true;
+            showStatus('\u23F3 \u0420\u0435\u0433\u0438\u0441\u0442\u0440\u0430\u0446\u0438\u044f...', 'info');
+
+            try {
+                const res = await fetch('/api/register', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        name: name,
+                        group: group,
+                        photos: validPhotos
+                    })
+                });
+
+                const data = await res.json();
+
+                if (data.status === 'success') {
+                    showStatus(`\u2705 \u0421\u0442\u0443\u0434\u0435\u043d\u0442 "${name}" \u0437\u0430\u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0438\u0440\u043e\u0432\u0430\u043d! ID: ${data.student.id}`, 'success');
+
+                    // Очистка
+                    photos = [null, null, null, null, null];
+                    for (let i = 0; i < 5; i++) removePhoto(i);
+                    document.getElementById('studentName').value = '';
+                    document.getElementById('studentGroup').value = '';
+
+                    if (confirm(`\u0421\u0442\u0443\u0434\u0435\u043d\u0442 "${name}" \u0437\u0430\u0440\u0435\u0433\u0438\u0441\u0442\u0440\u0438\u0440\u043e\u0432\u0430\u043d. \u041f\u0435\u0440\u0435\u0439\u0442\u0438 \u043a \u0441\u043f\u0438\u0441\u043a\u0443?`)) {
+                        window.location.href = '/students';
+                    }
+                } else {
+                    showStatus('\u274C ' + data.message, 'error');
+                }
+            } catch (e) {
+                showStatus('\u274C \u041e\u0448\u0438\u0431\u043a\u0430: ' + e.message, 'error');
+            }
+
+            btn.disabled = false;
+        }
+
+        // ====== СТАТУС ======
+        function showStatus(text, type) {
+            const bar = document.getElementById('statusBar');
+            bar.textContent = text;
+            bar.className = 'status-bar show ' + type;
+        }
+        function hideStatus() {
+            document.getElementById('statusBar').className = 'status-bar';
+        }
+    </script>
+</body>
+</html>

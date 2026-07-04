@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}Дашборд — Учет посещаемости{% endblock %}
+
+{% block content %}
+<h1 class="page-title">&#128202; Дашборд посещаемости</h1>
+<p class="text-muted" style="margin-bottom: 24px;">
+    Дата: <strong>{{ today }}</strong> &bull;
+    Текущее время: <strong id="clock">--:--:--</strong>
+</p>
+
+<!-- Статистика -->
+<div class="stats-grid">
+    <div class="stat-card blue">
+        <div class="stat-label">Всего студентов</div>
+        <div class="stat-value">{{ stats.total_students }}</div>
+        <div class="stat-sublabel">Зарегистрировано</div>
+    </div>
+    <div class="stat-card green">
+        <div class="stat-label">Сегодня пришли</div>
+        <div class="stat-value">{{ stats.unique_visitors }}</div>
+        <div class="stat-sublabel">
+            {{ "%.1f"|format(stats.attendance_rate) }}% посещаемость
+        </div>
+    </div>
+    <div class="stat-card purple">
+        <div class="stat-label">Всего записей</div>
+        <div class="stat-value">{{ stats.total_entries }}</div>
+        <div class="stat-sublabel">За сегодня</div>
+    </div>
+    <div class="stat-card orange">
+        <div class="stat-label">Групп</div>
+        <div class="stat-value">{{ stats.group_stats|length }}</div>
+        <div class="stat-sublabel">Активных</div>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 24px;">
+    <!-- Недавние записи -->
+    <div class="card mb-0">
+        <div class="card-header">
+            <span class="card-title">&#128197; Последние записи</span>
+            <a href="/logs" class="btn btn-secondary" style="font-size: 0.8rem;">Все записи &rarr;</a>
+        </div>
+        <div class="card-body" style="padding: 0;">
+            {% if logs %}
+            <div class="table-container">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Время</th>
+                            <th>Студент</th>
+                            <th>Группа</th>
+                            <th>Точность</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in logs[:15] %}
+                        <tr id="index-log-{{ log.id }}">
+                            <td>{{ log.entry_time }}</td>
+                            <td>
+                                <div class="d-flex align-center gap-2">
+                                    <div class="student-photo-small" style="background: linear-gradient(135deg, #0ea5e9, #06b6d4); display: flex; align-items: center; justify-content: center; color: white; font-size: 0.75rem; font-weight: 600;">
+                                        {{ log.student_name[0] if log.student_name else '?' }}
+                                    </div>
+                                    {{ log.student_name }}
+                                </div>
+                            </td>
+                            <td>
+                                <span class="badge badge-blue">{{ log.group_name or 'N/A' }}</span>
+                            </td>
+                            <td>
+                                {% if log.confidence %}
+                                <span class="badge badge-green">{{ "%.1f"|format((1-log.confidence)*100) }}%</span>
+                                {% else %}
+                                <span class="badge badge-gray">N/A</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <button class="btn-delete" onclick="deleteIndexLog({{ log.id }})" title="Удалить" style="padding: 4px 8px; font-size: 0.7rem;">&#128465;</button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-icon">&#128197;</div>
+                <p>Сегодня записей пока нет</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- По группам -->
+    <div class="card mb-0">
+        <div class="card-header">
+            <span class="card-title">&#128101; По группам</span>
+        </div>
+        <div class="card-body">
+            {% if stats.group_stats %}
+            {% for group, count in stats.group_stats.items()|sort %}
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #334155;">
+                <span>{{ group }}</span>
+                <span class="badge badge-blue">{{ count }} чел.</span>
+            </div>
+            {% endfor %}
+            {% else %}
+            <div class="empty-state" style="padding: 30px;">
+                <p>Нет данных по группам</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .btn-delete { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 500; cursor: pointer; border: none; background: rgba(239,68,68,0.1); color: #ef4444; transition: all 0.15s; }
+    .btn-delete:hover { background: rgba(239,68,68,0.2); }
+    .btn-delete:active { transform: scale(0.95); }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Часы
+    function updateClock() {
+        const now = new Date();
+        document.getElementById('clock').textContent = now.toLocaleTimeString('ru-RU');
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // Удаление записи
+    async function deleteIndexLog(logId) {
+        if (!confirm('Удалить эту запись?')) return;
+        try {
+            const r = await fetch('/api/logs/' + logId, { method: 'DELETE' });
+            const d = await r.json();
+            if (d.status === 'success') {
+                const row = document.getElementById('index-log-' + logId);
+                if (row) {
+                    row.style.transition = 'all 0.3s';
+                    row.style.opacity = '0';
+                    row.style.transform = 'translateX(20px)';
+                    setTimeout(() => row.remove(), 300);
+                }
+            } else {
+                alert('Ошибка: ' + (d.message || ''));
+            }
+        } catch (e) {
+            alert('Сеть: ' + e.message);
+        }
+    }
+</script>
+{% endblock %}

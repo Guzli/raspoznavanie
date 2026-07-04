@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ student.full_name }} — Учет посещаемости</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+        .header {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            border-bottom: 1px solid #334155;
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            height: 56px;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #38bdf8;
+            font-size: 1.1rem;
+            font-weight: 600;
+            text-decoration: none;
+        }
+        .nav { display: flex; gap: 4px; }
+        .nav a {
+            color: #94a3b8;
+            text-decoration: none;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+        .nav a:hover, .nav a.active { color: #38bdf8; background: rgba(56,189,248,0.1); }
+
+        .main {
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #94a3b8;
+            text-decoration: none;
+            font-size: 0.85rem;
+            margin-bottom: 16px;
+        }
+        .back-link:hover { color: #38bdf8; }
+        h1 { font-size: 1.4rem; color: #f1f5f9; margin-bottom: 20px; }
+
+        .card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        .card-header {
+            padding: 14px 18px;
+            border-bottom: 1px solid #334155;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .card-title { font-size: 0.95rem; font-weight: 600; color: #f1f5f9; }
+        .card-body { padding: 18px; }
+
+        .profile-header {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+        }
+        .avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #0ea5e9, #06b6d4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 2.5rem;
+            font-weight: 700;
+            flex-shrink: 0;
+            border: 3px solid #334155;
+        }
+        .avatar-img {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid #334155;
+            flex-shrink: 0;
+        }
+        .profile-info h2 {
+            font-size: 1.3rem;
+            color: #f1f5f9;
+            margin-bottom: 8px;
+        }
+        .profile-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            font-size: 0.85rem;
+            color: #94a3b8;
+        }
+        .profile-meta strong { color: #e2e8f0; }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .badge-blue { background: rgba(14,165,233,0.15); color: #38bdf8; }
+        .badge-green { background: rgba(16,185,129,0.15); color: #34d399; }
+        .badge-gray { background: rgba(100,116,139,0.15); color: #94a3b8; }
+
+        .photo-gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 12px;
+            margin-top: 12px;
+        }
+        .photo-item {
+            aspect-ratio: 1;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 2px solid #334155;
+            background: #0f172a;
+            position: relative;
+        }
+        .photo-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .photo-item .label {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            padding: 4px 8px;
+            background: rgba(0,0,0,0.6);
+            font-size: 0.7rem;
+            color: #94a3b8;
+        }
+        .photo-empty {
+            aspect-ratio: 1;
+            border: 2px dashed #334155;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #475569;
+            font-size: 0.8rem;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .data-table thead th {
+            background: #0f172a;
+            color: #64748b;
+            font-weight: 600;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            padding: 10px 14px;
+            text-align: left;
+            border-bottom: 1px solid #334155;
+        }
+        .data-table tbody td {
+            padding: 10px 14px;
+            border-bottom: 1px solid #1e293b;
+            font-size: 0.85rem;
+            color: #cbd5e1;
+        }
+        .data-table tbody tr:hover { background: rgba(56,189,248,0.05); }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px;
+            color: #475569;
+        }
+        .info-text { font-size: 0.8rem; color: #64748b; }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <a href="/" class="logo">
+            <span style="font-size: 1.3rem;">&#128100;</span>
+            <span>FaceAttendance</span>
+        </a>
+        <nav class="nav">
+            <a href="/">&#127968; Главная</a>
+            <a href="/camera">&#127909; Камера</a>
+            <a href="/register-web">+ Регистрация</a>
+            <a href="/recognition">&#128165; Распознавание</a>
+            <a href="/logs">&#128203; Журнал</a>
+            <a href="/students" class="active">&#128101; Студенты</a>
+        </nav>
+    </header>
+
+    <main class="main">
+        <a href="/students" class="back-link">&larr; Назад к списку</a>
+        <h1>&#128100; Карточка студента</h1>
+
+        <!-- Профиль -->
+        <div class="card">
+            <div class="card-body">
+                <div class="profile-header">
+                    {% if student.photo_path and student.photo_path != 'None' %}
+                        <img src="/{{ student.photo_path }}" class="avatar-img" alt="{{ student.full_name }}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';">
+                        <div class="avatar" style="display: none;">{{ student.full_name[0] }}</div>
+                    {% else %}
+                        <div class="avatar">{{ student.full_name[0] }}</div>
+                    {% endif %}
+                    <div class="profile-info">
+                        <h2>{{ student.full_name }}</h2>
+                        <div class="profile-meta">
+                            <div>
+                                <span>Группа:</span>
+                                <span class="badge badge-blue">{{ student.group_name or 'Не указана' }}</span>
+                            </div>
+                            <div>
+                                <span>ID:</span>
+                                <strong>#{{ student.id }}</strong>
+                            </div>
+                            <div>
+                                <span>Зарегистрирован:</span>
+                                <strong>{{ student.created_at }}</strong>
+                            </div>
+                            <div>
+                                <span>Посещений:</span>
+                                <span class="badge badge-green">{{ logs|length }}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Фото студента -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">&#128248; Фотографии для распознавания</span>
+                <span class="badge badge-blue">{{ photo_count or 1 }} фото</span>
+            </div>
+            <div class="card-body">
+                {% if photos and photos|length > 0 %}
+                    <div class="photo-gallery" id="photoGallery">
+                        {% for photo in photos %}
+                        <div class="photo-item">
+                            <img src="/{{ photo.path }}" alt="Фото {{ photo.number }}" onerror="this.parentElement.style.display='none'">
+                            <div class="label">Фото #{{ photo.number }} (encoding #{{ photo.encoding_id or 'N/A' }})</div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    <p class="info-text" style="margin-top: 10px;">
+                        Все {{ photos|length }} фото используются для распознавания лица. 
+                        Каждое фото создаёт отдельный "цифровой отпечаток" (128 чисел).
+                        При распознавании система сравнивает лицо в кадре со ВСЕМИ отпечатками и выбирает лучшее совпадение.
+                    </p>
+                {% elif student.photo_path %}
+                    <div class="photo-gallery" id="photoGallery">
+                        <div class="photo-item">
+                            <img src="/{{ student.photo_path }}" alt="Основное фото" onerror="this.parentElement.style.display='none'">
+                            <div class="label">Фото #1</div>
+                        </div>
+                    </div>
+                    <p class="info-text" style="margin-top: 10px;">
+                        Фото: <code style="background: #0f172a; padding: 2px 8px; border-radius: 4px;">{{ student.photo_path }}</code>
+                    </p>
+                {% else %}
+                    <div class="empty-state">
+                        <span style="font-size: 2rem;">&#128248;</span>
+                        <p style="margin-top: 8px;">Нет сохранённых фото</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- История посещений -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">&#128203; История посещений</span>
+                <span class="badge badge-gray">{{ logs|length }} записей</span>
+            </div>
+            <div class="card-body" style="padding: 0;">
+                {% if logs %}
+                <div style="overflow-x: auto;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Дата и время</th>
+                                <th>Точность</th>
+                                <th>Скриншот</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in logs %}
+                            <tr>
+                                <td>{{ log.id }}</td>
+                                <td>{{ log.entry_time }}</td>
+                                <td>
+                                    {% if log.confidence %}
+                                        {% set conf_pct = ((1 - log.confidence) * 100)|round(1) %}
+                                        <span class="badge {% if conf_pct > 80 %}badge-green{% else %}badge-blue{% endif %}">
+                                            {{ conf_pct }}%
+                                        </span>
+                                    {% else %}
+                                        <span class="badge badge-gray">N/A</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if log.screenshot_path %}
+                                    <a href="/{{ log.screenshot_path }}" target="_blank" style="color: #38bdf8; font-size: 0.8rem;">&#128247; Открыть</a>
+                                    {% else %}
+                                    <span class="info-text">—</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <span style="font-size: 2rem;">&#128197;</span>
+                    <p style="margin-top: 8px;">История посещений пуста</p>
+                    <p class="info-text" style="margin-top: 6px;">
+                        Студент ещё не появлялся на камере. Когда он появится — запись появится здесь автоматически.
+                    </p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </main>
+</body>
+</html>
